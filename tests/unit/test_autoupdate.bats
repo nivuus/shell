@@ -388,3 +388,27 @@ GH
     [ -d "$base/pre-update-20240601-000000" ]
     [ "$(ls -1d "$base"/pre-update-* | wc -l)" -eq 5 ]
 }
+
+# The default is read from the module itself, ENABLE_AUTOUPDATE unset. Root
+# is reached through a user namespace (unshare -r maps this account to uid 0),
+# which some CI runners forbid: there the root case is skipped, never faked.
+_autoupdate_default() {
+    env -u ENABLE_AUTOUPDATE "$@" zsh -c "source '$UPDATER' 2>/dev/null; print -r -- \"default=\$ENABLE_AUTOUPDATE euid=\$EUID\""
+}
+
+@test "root's shell does not update itself unless asked to" {
+    unshare -r true 2>/dev/null || skip "no user namespace here to run as uid 0"
+    run _autoupdate_default unshare -r
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"default=false euid=0"* ]]
+
+    run unshare -r env ENABLE_AUTOUPDATE=true zsh -c "source '$UPDATER' 2>/dev/null; print -r -- \"default=\$ENABLE_AUTOUPDATE\""
+    [[ "$output" == *"default=true"* ]]
+}
+
+@test "any other account keeps the weekly update check by default" {
+    [ "$(id -u)" -ne 0 ] || skip "runs as root"
+    run _autoupdate_default
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"default=true"* ]]
+}

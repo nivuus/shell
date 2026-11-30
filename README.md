@@ -385,6 +385,10 @@ The update system will:
 
 ### Configuration
 
+Root's shell does not update itself: on a server it is updated on purpose
+(`nivuus-update`, or the suite's package updater). Every other account checks
+weekly. Either default is overridden by `ENABLE_AUTOUPDATE`.
+
 Customize auto-update behavior in `~/.zsh_local`:
 
 ```bash
