@@ -12,4 +12,8 @@ regexTarget = "match"
 regexes = [
   # tests/unit/test_ai_privacy.bats, commit a6219b0 (now built at run time).
   '''Zq7Lm3Nx9Pw2Rt5Vb8Kc4Hd6Fj1Gs0YaQe''',
+  # tests/unit/test_ai_redact.bats: a password in `curl -u`, and a private
+  # key block cut to its first line (the bytes "openssh-key-v1").
+  '''admin:soleil''',
+  '''b3BlbnNzaC1rZXktdjEAAAAA''',
 ]
