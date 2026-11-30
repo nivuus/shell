@@ -11,7 +11,15 @@
 # ============================================================================
 
 # Configuration variables (can be overridden in .zsh_local)
-: ${ENABLE_AUTOUPDATE:=true}
+# Root's shell never replaces itself unattended: on a Nivuus server it is
+# updated on purpose, through the suite's package updater or `nivuus-update`.
+# Any other account keeps the weekly check. ENABLE_AUTOUPDATE set before this
+# module (environment or .zsh_local) wins either way.
+if (( EUID == 0 )); then
+    : ${ENABLE_AUTOUPDATE:=false}
+else
+    : ${ENABLE_AUTOUPDATE:=true}
+fi
 : ${AUTOUPDATE_CHECK_FREQUENCY_DAYS:=7}
 : ${NIVUUS_GITHUB_REPO:=nivuus/shell}
 : ${NIVUUS_GITHUB_API:=https://api.github.com}
