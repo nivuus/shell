@@ -1,0 +1,15 @@
+# gitleaks (security / Secrets and dependencies) scans every commit of a pull
+# request. The AI redaction tests must hold credential-shaped strings: they are
+# what _ai_redact is tested against. Allowlist those fixture values themselves,
+# never a path: a path allowlist would silence a real secret in the same file.
+# A value stays here as long as a commit that carries it can still be scanned.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Fake credentials fed to the AI redaction tests"
+regexTarget = "match"
+regexes = [
+  # tests/unit/test_ai_privacy.bats, commit a6219b0 (now built at run time).
+  '''Zq7Lm3Nx9Pw2Rt5Vb8Kc4Hd6Fj1Gs0YaQe''',
+]
