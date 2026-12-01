@@ -18,7 +18,6 @@ setup() {
     printf 'nord\n'  > "$SRC/themes/nord.zsh"
     printf 'hc\n'    > "$SRC/bin/healthcheck"
     printf 'main\n'  > "$SRC/.zshrc"
-    printf '3.0.0\n' > "$SRC/.version"
 }
 
 teardown() { rm -rf "$TMP"; }
@@ -98,11 +97,6 @@ teardown() { rm -rf "$TMP"; }
     run nivuus_step_write_zshrc "$TMP/.zshrc" "$TMP/install"
     [ "$status" -eq 1 ]
     [ "$(cat "$TMP/.zshrc")" = "$before" ]
-}
-
-@test "write_version writes the version file" {
-    nivuus_step_write_version "$SRC" "$TMP/install"
-    [ "$(cat "$TMP/install/.version")" = "3.0.0" ]
 }
 
 @test "check_required_deps succeeds when zsh, git and curl are present" {

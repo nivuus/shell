@@ -10,6 +10,8 @@ NIVUUS_SRC_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$NIVUUS_SRC_ROOT/lib/zshrc.sh"
 . "$NIVUUS_SRC_ROOT/lib/deps.sh"
 . "$NIVUUS_SRC_ROOT/lib/steps.sh"
+. "$NIVUUS_SRC_ROOT/lib/version.sh"
+. "$NIVUUS_SRC_ROOT/lib/userhooks.sh"
 
 usage() {
     cat <<'EOF'
@@ -198,7 +200,8 @@ cmd_install() {
         || ! zshrc_target="${zshrc_target:-$(nivuus_system_zshrc)}" \
         || ! nivuus_step_copy_tree "$NIVUUS_SRC_ROOT" "$prefix" \
         || ! nivuus_step_write_version "$NIVUUS_SRC_ROOT" "$prefix" \
-        || ! nivuus_step_write_zshrc "$zshrc_target" "$prefix" "$position"; then
+        || ! nivuus_step_write_zshrc "$zshrc_target" "$prefix" "$position" \
+        || { [ "$NIVUUS_MODE" = system ] && ! nivuus_step_retire_own_user_hook "$prefix"; }; then
         log_error "Installation interrompue."
         # Le manifeste n'a jamais été committé (voir nivuus_manifest_commit
         # plus bas) : sans ceci, tout ce que les étapes précédentes ont déjà
@@ -222,6 +225,8 @@ cmd_install() {
         nivuus_step_install_packages optional $NIVUUS_DEPS_OPTIONAL
     fi
     nivuus_manifest_commit
+    # Read only, after the commit: what remains for each account to do.
+    [ "$NIVUUS_MODE" != system ] || nivuus_step_report_user_hooks
 
     if [ -n "${NIVUUS_DRY_RUN:-}" ]; then
         log_info "Aucune modification effectuée (--dry-run)."
