@@ -80,7 +80,7 @@ nivuus_step_retire_own_user_hook() {
         return 0
     fi
 
-    nivuus_zshrc_strip_user_hook "$own" | nivuus_write_file "$own" || return 1
+    nivuus_zshrc_strip_user_hook "$own" | nivuus_write_file "$own" personal || return 1
     NIVUUS_MIGRATED_ZSHRC="$own"
     if [ -n "${NIVUUS_DRY_RUN:-}" ]; then
         log_dry "would remove the per-user Nivuus hook ($dir) from $own"

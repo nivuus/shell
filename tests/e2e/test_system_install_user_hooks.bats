@@ -84,6 +84,25 @@ teardown() { rm -rf "$TMP"; }
     cmp "$TMP/root-orig" "$HOME/.zshrc"
 }
 
+@test "a private ~/.zshrc stays private: mode and owner survive the rewrite" {
+    chmod 600 "$HOME/.zshrc"
+    owner="$(stat -c '%u:%g' "$HOME/.zshrc")"
+    run "$NIVUUS" install --system --yes --minimal
+    [ "$status" -eq 0 ]
+    cmp "$TMP/root-rest" "$HOME/.zshrc"
+    [ "$(fs_perms "$HOME/.zshrc")" = "600" ]
+    [ "$(stat -c '%u:%g' "$HOME/.zshrc")" = "$owner" ]
+}
+
+@test "uninstall after the account edited ~/.zshrc keeps the edit" {
+    "$NIVUUS" install --system --yes --minimal >/dev/null 2>&1
+    printf 'alias gs="git status"\n' >> "$HOME/.zshrc"
+    cp "$HOME/.zshrc" "$TMP/edited"
+    run "$NIVUUS" uninstall --yes
+    cmp "$TMP/edited" "$HOME/.zshrc"
+    [[ "$output" == *"$HOME/.zshrc"* ]]
+}
+
 @test "other accounts and /etc/skel are reported with their lines, never written" {
     before="$(fs_fingerprint "$R/home"; fs_hash "$R/etc/skel/.zshrc")"
     run "$NIVUUS" install --system --yes --minimal

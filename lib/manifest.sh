@@ -275,7 +275,11 @@ _nivuus_file_mode() {
 # file is made world-readable and not group- or world-writable.
 _nivuus_settle_mode() {
     local dst="$1" kind="$2" old_mode="$3" src="$4"
-    if [ "$kind" = write ]; then
+    if [ "$kind" = personal ]; then
+        # An account's own dotfile, rewritten during a system install: it
+        # keeps its mode (a 0600 ~/.zshrc stays private).
+        chmod "${old_mode:-600}" "$dst" || return 1
+    elif [ "$kind" = write ]; then
         chmod "${old_mode:-644}" "$dst" || return 1
         if [ "${NIVUUS_MODE:-}" = system ]; then
             chmod go+r,go-w "$dst" || return 1
@@ -289,7 +293,7 @@ _nivuus_settle_mode() {
     return 0
 }
 
-# Shared core: $1 = source, $2 = destination, $3 = copy (default) | write
+# Shared core: $1 = source, $2 = destination, $3 = copy (default) | write | personal
 # (see _nivuus_settle_mode).
 _nivuus_place() {
     local src="$1" dst="$2" kind="${3:-copy}" existed=0 backup='-' new_hash prior_ref old_mode=''
@@ -360,7 +364,7 @@ _nivuus_place() {
         # copied from a clone made by an ordinary user would leave files
         # sourced by every shell on the machine writable by that user.
         # System files belong to root.
-        if [ "${NIVUUS_MODE:-}" = system ] && [ "$(id -u)" -eq 0 ]; then
+        if [ "${NIVUUS_MODE:-}" = system ] && [ "$kind" != personal ] && [ "$(id -u)" -eq 0 ]; then
             chown 0:0 "$dst" 2>/dev/null || true
         fi
         _nivuus_settle_mode "$dst" "$kind" "$old_mode" "$src" || return 1
@@ -376,11 +380,13 @@ _nivuus_place() {
 
 nivuus_install_file() { _nivuus_place "$1" "$2"; }
 
+# stdin -> $1. $2 = personal for an account's own dotfile (see
+# _nivuus_settle_mode); system files otherwise.
 nivuus_write_file() {
-    local dst="$1" tmp result
+    local dst="$1" kind="${2:-write}" tmp result
     tmp="$(mktemp)"
     cat > "$tmp"
-    _nivuus_place "$tmp" "$dst" write
+    _nivuus_place "$tmp" "$dst" "$kind"
     result=$?
     rm -f "$tmp"
     return $result
