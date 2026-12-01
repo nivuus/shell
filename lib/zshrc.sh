@@ -50,6 +50,47 @@ nivuus_zshrc_strip() {
     ' "$file"
 }
 
+# Unmarked hook of a v3.0.0-or-earlier install (see lib/userhooks.sh for why
+# it matters). Recognition is deliberately narrow: only the exact source line,
+# the export line right above it and the header right above that. A
+# hand-written ~/.zshrc that sets NIVUUS_SHELL_DIR for another reason is left
+# alone.
+NIVUUS_LEGACY_HEADER='# Nivuus Shell Configuration'
+# shellcheck disable=SC2016  # the literal text v3.0.0 wrote, not an expansion
+NIVUUS_LEGACY_SOURCE='source "$NIVUUS_SHELL_DIR/.zshrc"'
+
+# Filters stdin and drops the unmarked legacy hook lines. Lines are compared
+# without a trailing \r (a .zshrc saved from Windows under WSL), and every
+# other line is printed byte for byte.
+_nivuus_legacy_filter() {
+    awk -v h="$NIVUUS_LEGACY_HEADER" -v s="$NIVUUS_LEGACY_SOURCE" '
+        { raw[NR] = $0; line[NR] = $0; sub(/\r$/, "", line[NR]) }
+        END {
+            for (i = 1; i <= NR; i++) {
+                if (line[i] != s) continue
+                drop[i] = 1
+                j = i - 1
+                if (j >= 1 && line[j] ~ /^export NIVUUS_SHELL_DIR=/) { drop[j] = 1; j-- }
+                if (j >= 1 && line[j] == h) drop[j] = 1
+            }
+            for (i = 1; i <= NR; i++) if (!(i in drop)) print raw[i]
+        }
+    '
+}
+
+# Does $1 carry the unmarked legacy hook, outside any delimited block?
+nivuus_zshrc_legacy_present() {
+    local file="$1"
+    [ -f "$file" ] || return 1
+    nivuus_zshrc_strip "$file" | tr -d '\r' | grep -qxF "$NIVUUS_LEGACY_SOURCE"
+}
+
+# $1 without its unmarked legacy hook, on stdout.
+nivuus_zshrc_strip_legacy() {
+    [ -f "$1" ] || return 0
+    _nivuus_legacy_filter < "$1"
+}
+
 # $3 (optional): where the block goes in a file that does not have one yet.
 #   top    (default): at the head -- what follows wins, so the user's own
 #                     config always overrides Nivuus (user mode, ~/.zshrc).
@@ -68,27 +109,22 @@ nivuus_zshrc_merge() {
         missing)
             nivuus_zshrc_block "$install_dir"
             ;;
-        present)
+        present|absent)
             # Replace the block, keep the rest as is -- at the requested
-            # position, so a reinstall never moves the block.
-            if [ "$position" = "bottom" ]; then
-                nivuus_zshrc_strip "$file"
-                nivuus_zshrc_block "$install_dir"
-            else
-                nivuus_zshrc_block "$install_dir"
-                nivuus_zshrc_strip "$file"
+            # position, so a reinstall never moves the block. An unmarked
+            # v3.0.0 hook goes too: left in place, it would source Nivuus a
+            # second time. log_warn writes to stderr: stdout IS the new file.
+            if nivuus_zshrc_legacy_present "$file"; then
+                log_warn "$file had the unmarked hook of Nivuus 3.0.0 or earlier: replaced by the delimited block."
             fi
-            ;;
-        absent)
+            # nivuus_zshrc_strip ends every line with a newline, the last
+            # one included, so the block never sticks to the user's text.
             if [ "$position" = "bottom" ]; then
-                cat "$file"
-                # Guarantee a final newline if the file had none.
-                [ -n "$(tail -c 1 "$file")" ] && printf '\n' || true
+                nivuus_zshrc_strip "$file" | _nivuus_legacy_filter
                 nivuus_zshrc_block "$install_dir"
             else
                 nivuus_zshrc_block "$install_dir"
-                cat "$file"
-                [ -n "$(tail -c 1 "$file")" ] && printf '\n' || true
+                nivuus_zshrc_strip "$file" | _nivuus_legacy_filter
             fi
             ;;
     esac

@@ -209,3 +209,56 @@ teardown() { rm -rf "$TMP"; }
     [[ "$output" == *"/new"* ]]
     [[ "$output" != *"/old"* ]]
 }
+
+# --- The unmarked hook of v3.0.0 and earlier -------------------------------
+# Real shapes: /root/.zshrc and /home/<user>/.zshrc as v3.0.0 left them on a
+# server (absolute path), and the $HOME form.
+
+legacy_zshrc() {
+    printf '# Nivuus Shell Configuration\nexport NIVUUS_SHELL_DIR="%s"\nsource "$NIVUUS_SHELL_DIR/.zshrc"\n\n' "$1"
+    printf '# bun completions\n[ -s "$HOME/.bun/_bun" ] && source "$HOME/.bun/_bun"\n'
+    printf '# café ☕ 日本語 — مرحبا\nexport PATH="$HOME/.local/bin:$PATH"\n'
+}
+
+@test "legacy hook is recognised in its absolute and \$HOME forms" {
+    legacy_zshrc "/root/.nivuus-shell" > "$TMP/a"
+    legacy_zshrc '$HOME/.nivuus-shell' > "$TMP/b"
+    nivuus_zshrc_legacy_present "$TMP/a"
+    nivuus_zshrc_legacy_present "$TMP/b"
+}
+
+@test "a hand-written NIVUUS_SHELL_DIR without the legacy source line is not a hook" {
+    printf 'export NIVUUS_SHELL_DIR="/opt/mine"\nsource "/opt/mine/init.zsh"\n' > "$TMP/.zshrc"
+    run nivuus_zshrc_legacy_present "$TMP/.zshrc"
+    [ "$status" -ne 0 ]
+    nivuus_zshrc_merge "$TMP/.zshrc" "$DIR" > "$TMP/out" 2>/dev/null
+    grep -qxF 'export NIVUUS_SHELL_DIR="/opt/mine"' "$TMP/out"
+}
+
+@test "user-mode merge replaces the legacy hook: Nivuus is sourced once, the rest is byte-identical" {
+    legacy_zshrc "/home/u/.nivuus-shell" > "$TMP/.zshrc"
+    nivuus_zshrc_merge "$TMP/.zshrc" "$DIR" > "$TMP/out" 2> "$TMP/err"
+    run grep -c 'NIVUUS_SHELL_DIR/.zshrc' "$TMP/out"
+    [ "$output" = "1" ]
+    run grep -c "Nivuus Shell Configuration" "$TMP/out"
+    [ "$output" = "0" ]
+    grep -q "3.0.0 or earlier" "$TMP/err"
+    nivuus_zshrc_strip "$TMP/out" > "$TMP/rest"
+    tail -n +4 "$TMP/.zshrc" > "$TMP/expected"
+    cmp "$TMP/expected" "$TMP/rest"
+}
+
+@test "a 3.1+ block installed over a 3.0.0 hook still double-sourced: the merge removes the hook" {
+    { nivuus_zshrc_block "$DIR"; legacy_zshrc "$DIR"; } > "$TMP/.zshrc"
+    nivuus_zshrc_merge "$TMP/.zshrc" "$DIR" > "$TMP/out" 2>/dev/null
+    run grep -c 'NIVUUS_SHELL_DIR/.zshrc' "$TMP/out"
+    [ "$output" = "1" ]
+}
+
+@test "legacy hook is removed from a CRLF file, other CRLF lines kept as they were" {
+    legacy_zshrc "/home/u/.nivuus-shell" | sed 's/$/\r/' > "$TMP/.zshrc"
+    nivuus_zshrc_legacy_present "$TMP/.zshrc"
+    nivuus_zshrc_strip_legacy "$TMP/.zshrc" > "$TMP/out"
+    tail -n +4 "$TMP/.zshrc" > "$TMP/expected"
+    cmp "$TMP/expected" "$TMP/out"
+}

@@ -48,10 +48,17 @@ nivuus_step_write_zshrc() {
     printf '%s\n' "$merged" | nivuus_write_file "$target"
 }
 
+# <install>/.version from the tree's real version (lib/version.sh). When it
+# cannot be told, "unknown" is written rather than nothing: a reinstall must
+# not leave the previous version in place, and the updater treats "unknown"
+# as older than any release.
 nivuus_step_write_version() {
-    local src="$1" dst="$2"
-    [ -f "$src/.version" ] || return 0
-    nivuus_install_file "$src/.version" "$dst/.version"
+    local src="$1" dst="$2" version
+    if ! version="$(nivuus_source_version "$src")"; then
+        log_warn "Cannot tell which version $src is: no v* tag reachable from HEAD (run 'git fetch --tags') and no release version in package.json. $dst/.version says \"unknown\"."
+        version=unknown
+    fi
+    printf '%s\n' "$version" | nivuus_write_file "$dst/.version"
 }
 
 # Reports the missing required deps with the command installing them

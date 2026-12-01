@@ -60,6 +60,15 @@ cd nivuus-shell
 ./install.sh                 # same as --system: sudo is requested when needed
 ```
 
+A clone keeps its tags (`git clone` fetches them): the installed `.version` comes from
+`git describe --tags`, or from the version stamped into `package.json` when installing
+from a release archive. A clone without tags installs as version `unknown`.
+
+`~/.zshrc` is read after the global zshrc, so a previous per-user install hooked there
+would override the system-wide one. The installer removes that hook from the installing
+account's own `~/.zshrc` (backed up; `nivuus uninstall` restores it) and lists, without
+touching them, the other accounts and `/etc/skel/.zshrc` that still carry one.
+
 #### User Installation
 ```bash
 git clone https://github.com/nivuus/shell.git
