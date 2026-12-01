@@ -452,3 +452,15 @@ export VIRTUAL_ENV='/opt/env%Bvenv' AWS_PROFILE='prof%F{red}ile'
     [[ "$output" == *'(env%Bvenv)'* ]]
     [[ "$output" == *'aws:prof%F{red}ile'* ]]
 }
+
+# The prompt is a list of $(prompt_segment_*) substitutions: zsh runs them on
+# every render, then prompt-expands their output, but never runs a second
+# round of command substitution. A segment that emits `$(…)` therefore shows
+# it verbatim (seen 2026-12-01: `[$(hostname)] >` over SSH). Render the real
+# PROMPT the way zsh does and check the host name, not the code, comes out.
+@test "SSH segment renders the host name, not a literal substitution" {
+    run zsh -c "export SSH_CLIENT='1.2.3.4 5 22' NIVUUS_SHELL_DIR='$NIVUUS_SHELL_DIR' && source '$NIVUUS_SHELL_DIR/themes/nord.zsh' 2>/dev/null; source '$NIVUUS_SHELL_DIR/config/05-prompt.zsh' >/dev/null 2>&1; print -rn -- \"\${(%)\$(eval print -r -- \\\"\$PROMPT\\\")}\""
+    [ "$status" -eq 0 ]
+    [[ "$output" != *'$(hostname)'* ]]
+    [[ "$output" == *"$(hostname -s)"* ]]
+}

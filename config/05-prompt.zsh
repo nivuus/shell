@@ -282,8 +282,12 @@ prompt_cloud_context() {
 # Prompt Segments (used by build_prompt via NIVUUS_PROMPT_FORMAT tokens)
 # =============================================================================
 
+# %m, not $(hostname): this text is itself the output of a $(…) in PROMPT,
+# and zsh prompt-expands such output but never substitutes it again, so a
+# nested $(hostname) was printed verbatim. %m is the host name up to the
+# first dot, what `hostname` printed.
 prompt_segment_ssh() {
-    is_ssh && echo "%{%B%F{${THEME_COLORS[comment]}}%}[%{%B${THEME_SSH}%}\$(hostname)%{%B%F{${THEME_COLORS[comment]}}%}]%{%f%b%} "
+    is_ssh && echo "%{%B%F{${THEME_COLORS[comment]}}%}[%{%B${THEME_SSH}%}%m%{%B%F{${THEME_COLORS[comment]}}%}]%{%f%b%} "
 }
 
 prompt_segment_root() {
