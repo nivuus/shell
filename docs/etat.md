@@ -24,7 +24,8 @@ replayed in a real pty (user's own aliases, `tree='eza --tree'`) on the
 branch's `git archive` stages it: STAGE-OK. A `fix(...)` commit bumps to 3.3.6.
 No local workaround: `unalias tree` alone still hits `tests/framework.zsh`.
 
-Waiting for: the user's go to commit, push, open the PR. A release is cut on
+PR #26 opened 2026-12-14 (user approved commit + push + PR), commit cddeb3f.
+Waiting for: merge of PR #26 (the merge cuts the release)
 merge to main; then `nivuus-update` must be rerun on the machine.
 
 ## Known, not addressed
