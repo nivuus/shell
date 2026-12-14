@@ -26,7 +26,7 @@ No local workaround: `unalias tree` alone still hits `tests/framework.zsh`.
 
 PR #26 opened 2026-12-14 (user approved commit + push + PR), commit cddeb3f.
 Waiting for: merge of PR #26 (the merge cuts the release)
-merge to main; then `nivuus-update` must be rerun on the machine.
+Then rerun `nivuus-update` on the machine and read `~/.nivuus-shell/.version`.
 
 ## Known, not addressed
 
