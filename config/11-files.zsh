@@ -49,8 +49,11 @@ if command -v tree &>/dev/null; then
 else
     # A function, not an alias: an alias ending in a pipe hands the caller's
     # argument to `sed`, so `tree src` used to draw the current directory and
-    # feed `src` to sed as an extra script file.
-    tree() {
+    # feed `src` to sed as an extra script file. The `function` keyword keeps
+    # the name out of alias expansion: in a shell that already loaded the
+    # `tree` alias above (`source ~/.zshrc`, the updater's compile check),
+    # `tree() {` would parse as `tree -C() {` and break the whole module.
+    function tree {
         find "${1:-.}" -print | sed -e 's;[^/]*/;|____;g;s;____|; |;g'
     }
 fi

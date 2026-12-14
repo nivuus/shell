@@ -85,7 +85,7 @@ l '$LISTING_DIR'"
     run grep -c "alias tree='find" "$NIVUUS_SHELL_DIR/config/11-files.zsh"
     [ "$output" -eq 0 ]
 
-    run grep -c "^    tree() {" "$NIVUUS_SHELL_DIR/config/11-files.zsh"
+    run grep -c "^    function tree {" "$NIVUUS_SHELL_DIR/config/11-files.zsh"
     [ "$output" -eq 1 ]
 }
 
