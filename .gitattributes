@@ -1,0 +1,5 @@
+# The release workflow builds its archive with `git archive HEAD`. The
+# installed updater compiles every *.zsh in that archive before swapping it
+# in: legacy test files that do not parse would refuse every update, and the
+# test suite has no use on a user's machine.
+/tests export-ignore
